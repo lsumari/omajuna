@@ -156,6 +156,18 @@
 
   .msg { padding: 28px 4px; font-size: 17px; color: var(--muted); text-align: center; line-height: 1.4; }
   .msg code { font-size: 15px; color: var(--fg); }
+
+  /* ---------- Latausspinneri: näkyy, kun lista haetaan eikä vielä ole rivejä ---------- */
+  .spinner {
+    width: 28px; height: 28px;
+    margin: 0 auto;
+    border: 3px solid var(--rule);
+    border-top-color: var(--fg);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 </style>
 </head>
 <body>
@@ -335,7 +347,10 @@ let items = [];          // viimeisin lista
 let fetchedAt = null;    // milloin lista on haettu (Date)
 let offline = false;
 let inFlight = false;
+let loading = true;      // haku on käynnissä (alussa aina, kunnes ensimmäinen haku valmistuu)
 let lastAttempt = 0;
+
+const SPINNER = '<li class="msg" role="status" aria-label="Haetaan junatietoja"><div class="spinner"></div></li>';
 
 function visibleItems(now) {
   const nowMs = now.getTime();
@@ -393,20 +408,24 @@ function render() {
   if (!fetchedAt) {
     list.innerHTML = offline
       ? `<li class="msg">Junatietoja ei saatu. Yritetään uudelleen minuutin päästä.</li>`
-      : '';
+      : SPINNER;
     return;
   }
 
+  // Ei näytetä "ei junia" -tekstiä kesken haun: tyhjälle listalle näytetään spinneri
   const shown = visibleItems(now);
   list.innerHTML = shown.length
     ? shown.map(d => rowHtml(d, now)).join('')
-    : `<li class="msg">Ei lähteviä lähijunia lähiaikoina</li>`;
+    : loading
+      ? SPINNER
+      : `<li class="msg">Ei lähteviä lähijunia lähiaikoina</li>`;
 }
 
 async function refresh(force = false) {
   if (inFlight) return;
   if (!force && Date.now() - lastAttempt < 5000) return; // ei tuplahakuja
   inFlight = true;
+  loading = true;
   lastAttempt = Date.now();
   try {
     const trains = await getJSON(trainsUrl());
@@ -418,6 +437,7 @@ async function refresh(force = false) {
     offline = true; // näytetään edellinen lista
   } finally {
     inFlight = false;
+    loading = false;
     render();
   }
 }
