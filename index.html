@@ -58,11 +58,24 @@
     color: var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
     font-variant-numeric: tabular-nums;
+    /* Yläpolsteri (safe area) on .head-elementillä */
     padding:
-      calc(10px + env(safe-area-inset-top, 0px))
+      0
       calc(16px + env(safe-area-inset-right, 0px))
       calc(16px + env(safe-area-inset-bottom, 0px))
       calc(16px + env(safe-area-inset-left, 0px));
+  }
+
+  /* Kiinteä otsake: iOS 26 Safari sumentaa tilapalkin alla olevaa sisältöä,
+     mutta sticky-elementin kohdalla se käyttää elementin taustaväriä sumennuksen sijaan.
+     Sivuttaispolstri + negatiivinen marginaali: tausta peittää rivit reunoja myöten. */
+  .head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg);
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 8px 0;
+    margin: 0 -8px;
   }
 
   /* ---------- Yläreuna: suunta + päivitysaika ---------- */
@@ -172,12 +185,14 @@
 </head>
 <body>
 
+<div class="head">
 <header class="top" id="top" title="Päivitä">
   <h1 class="route" id="route">Junat</h1>
   <div class="status" id="status">haetaan…</div>
 </header>
 
 <div class="cols" aria-hidden="true"><span>Juna</span><span>Lähtee</span><span>Raide</span></div>
+</div>
 <ul class="list" id="list"></ul>
 
 <script>
